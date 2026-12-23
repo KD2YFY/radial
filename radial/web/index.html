@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Radial: real-time APRS mapping</title>
+<meta name="description" content="Real-time APRS mapping">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.2/dist/maplibre-gl.css"
+  integrity="sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK" crossorigin="anonymous">
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.2/dist/maplibre-gl.js"
+  integrity="sha384-X6kbdejl82fAIaiA17OIV7LfhWyT6rQvwuUjE6h1+vcrMM+DMjVkzy6lgHDrNksF" crossorigin="anonymous" defer></script>
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<div id="map"></div>
+
+<main id="panel" aria-label="Stations">
+  <header>
+    <div id="brand"><h1>Radial</h1><span>Real-time APRS mapping</span></div>
+    <button id="settings-button" class="icon" aria-label="Settings" aria-expanded="false" aria-controls="settings" title="Settings">
+      <svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9M13 7a3 3 0 1 0 6 0a3 3 0 1 0-6 0M5 17a3 3 0 1 0 6 0a3 3 0 1 0-6 0"/></svg>
+    </button>
+    <button id="collapse" class="icon" aria-label="Collapse panel" aria-expanded="true" title="Collapse panel">
+      <svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg>
+    </button>
+  </header>
+  <span id="status" role="status"><i></i><span>Connecting</span></span>
+
+  <form id="settings" hidden>
+    <label>Theme <select name="theme"><option value="auto">Match system</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+    <label>Units <select name="units"><option value="imperial">Miles, °F</option><option value="metric">Kilometres, °C</option></select></label>
+    <label>Street detail on map <input type="checkbox" name="detailed"></label>
+    <label>Group nearby stations <input type="checkbox" name="cluster"></label>
+    <label>Show trails <input type="checkbox" name="trails"></label>
+    <label>Show callsigns <input type="checkbox" name="labels"></label>
+  </form>
+
+  <div id="search">
+    <input type="search" placeholder="Find a callsign or object" aria-label="Find a callsign or object" autocomplete="off" spellcheck="false" maxlength="20">
+    <kbd>/</kbd>
+    <ul id="results" hidden></ul>
+  </div>
+
+  <section id="browse">
+    <div class="row">
+      <div class="segmented" id="hours" role="radiogroup" aria-label="Heard within">
+        <label><input type="radio" name="hours" value="1"><span>1 h</span></label>
+        <label><input type="radio" name="hours" value="6"><span>6 h</span></label>
+        <label><input type="radio" name="hours" value="24"><span>24 h</span></label>
+      </div>
+      <div class="segmented" id="via" role="radiogroup" aria-label="Heard by">
+        <label><input type="radio" name="via" value="all"><span>All</span></label>
+        <label title="Only stations a receiver heard over the air"><input type="radio" name="via" value="rf"><span>RF only</span></label>
+      </div>
+    </div>
+    <div id="categories" role="group" aria-label="Station types"></div>
+    <p id="count"></p>
+    <ul id="list"></ul>
+  </section>
+
+  <section id="detail" hidden></section>
+</main>
+
+<div id="toast" role="alert" hidden></div>
+<noscript>Radial needs JavaScript to draw the map.</noscript>
+</body>
+</html>

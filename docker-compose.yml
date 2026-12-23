@@ -1,0 +1,25 @@
+# Set RADIAL_CALLSIGN to your callsign: under "Environment variables" in Portainer,
+# or in a file named .env next to this one.
+
+services:
+  radial:
+    image: ghcr.io/kd2yfy/radial:latest
+    container_name: radial
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-8073}:8073"
+    environment:
+      RADIAL_CALLSIGN: ${RADIAL_CALLSIGN:?Set RADIAL_CALLSIGN to your callsign}
+      RADIAL_FILTER: ${RADIAL_FILTER:-t/poimqstunw} # worldwide
+      RADIAL_HOURS: ${RADIAL_HOURS:-24}
+      RADIAL_SERVER: ${RADIAL_SERVER:-rotate.aprs2.net:14580}
+    volumes:
+      - radial-data:/data
+    logging:
+      driver: json-file
+      options:
+        max-size: 5m
+        max-file: "2"
+
+volumes:
+  radial-data:

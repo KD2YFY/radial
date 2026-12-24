@@ -24,7 +24,7 @@ traffic, and decodes the packets itself. It does not use aprs.fi or any other si
 
 - Live positions, trails, headings, objects and weather, updated every second
 - Search, station details, raw packets and shareable links
-- Track a person: the map locks on to a callsign and follows whichever of their stations moved last
+- Track a station, or a person: the map follows one callsign, or whichever of someone's stations moved last
 - Santa tracking, holiday lights and falling snow, all off until you want them
 - Filter by station type, time heard, or only stations heard over the air (RF)
 - Light and dark themes, miles or kilometres, desktop and phone layouts
@@ -88,7 +88,8 @@ Then open <http://localhost:8073>. On Linux and macOS the command may be `python
 | --- | --- |
 | See a station's details | Select it on the map or in the list |
 | Find a station | Press `/` and type part of a callsign, object name or comment |
-| Track a person | Search for them and select **Track** |
+| Track a station | Select **Track** on it, or beside it in the search results |
+| Track a person | Search for their callsign without a suffix and select **Track whichever … station moved last** |
 | Share what you are looking at | Copy the address bar, or **Copy link** on a station |
 | Hide a type of station | Select its name, such as **Weather** |
 | Hide internet-only stations | Select **RF only** |
@@ -98,10 +99,11 @@ Then open <http://localhost:8073>. On Linux and macOS the command may be `python
 
 Numbered circles are groups of stations. Select one to zoom in.
 
-### Tracking a person
+### Tracking
 
-Tracking works on a callsign without its suffix, so tracking `W1AW` covers `W1AW-7`, `W1AW-9` and the rest.
-The map shows the icon they transmit and stays centred on the station that moved most recently. Drag the map
+**Track** follows exactly the station you chose: tracking `W1AW-9` ignores `W1AW-10`. To follow a person instead,
+search for `W1AW` and select **Track whichever W1AW station moved last**, which covers `W1AW`, `W1AW-7`, `W1AW-9`
+and the rest. The map shows the icon they transmit and stays centred on them. Drag the map
 to look elsewhere, and select **Follow** to return. The lock survives a reload, and you can track someone who
 has not been heard yet.
 

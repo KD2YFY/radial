@@ -14,9 +14,11 @@ const settings = {
   detailed: false, cluster: true, trails: true, labels: true,
   santa: false, festive: false, snow: false,
   hours: 1, via: 'all', hidden: [], view: null,
-  lock: null, // callsign of the person being tracked
+  track: null, // the station being tracked, or W1AW-* for whichever of W1AW's moved last
 };
 try { Object.assign(settings, JSON.parse(localStorage.radial || '{}')); } catch { /* start fresh */ }
+if (settings.lock) settings.track = /\d/.test(settings.lock) ? `${settings.lock}-*` : settings.lock; // saved before single stations could be tracked
+delete settings.lock;
 const save = () => { try { localStorage.radial = JSON.stringify(settings); } catch { /* private mode */ } };
 
 const systemDark = matchMedia('(prefers-color-scheme: dark)');
@@ -205,7 +207,7 @@ async function load(box, trails) {
   // Listen first, then fetch, so nothing falls between the two.
   early = [];
   stream?.close();
-  stream = new EventSource(`api/stream?bbox=${bbox}${settings.lock ? `&track=${encodeURIComponent(settings.lock)}` : ''}`);
+  stream = new EventSource(`api/stream?bbox=${bbox}${settings.track ? `&track=${encodeURIComponent(settings.track)}` : ''}`);
   loadPerson();
   stream.onmessage = (e) => {
     const event = JSON.parse(e.data);
@@ -320,7 +322,7 @@ function draw() {
   const features = [];
   const trails = [];
   for (const s of stations.values()) {
-    if ((!visible(s) && s.n !== selected) || (settings.lock && s.n === person[0]?.n)) continue; // that one has its own marker
+    if ((!visible(s) && s.n !== selected) || (settings.track && s.n === person[0]?.n)) continue; // that one has its own marker
     const d = describe(s.s);
     const properties = { name: s.n, icon: d.icon, label: d.category === 'wx' && s.w != null ? `${s.n}\n${fmt.temp(s.w)}` : s.n };
     if (s.c && s.v > 1) Object.assign(properties, { course: s.c, arrow: `arrow|${d.category}` });
@@ -416,7 +418,7 @@ function setHash() {
 
 async function select(name, go) {
   selected = name;
-  if (!settings.lock || personOf(name) !== settings.lock) setCamera(null); // looking at something else
+  if (!settings.track || !isTracking(settings.track, name)) setCamera(null); // looking at something else
   detail = null;
   $('#panel').classList.remove('collapsed');
   setHash();
@@ -513,8 +515,8 @@ function drawDetail() {
     ['Packets', d.count.toLocaleString()],
   ]);
 
-  const who = personOf(d.name);
-  const locked = settings.lock === who;
+  const who = d.name.toUpperCase();
+  const locked = settings.track === who;
   const track = el('button.wide', { type: 'button', 'aria-pressed': locked,
     onclick: () => (locked ? unlock() : lockOn(who)) }, locked ? `Stop tracking ${who}` : `Track ${who}`);
 
@@ -547,15 +549,19 @@ function closeIcon() {
 
 // ------------------------------------------------------------------ tracking a person
 
-// A person is a callsign without its suffix: KD2YFY covers KD2YFY-7, KD2YFY-9 and so on.
-// Objects and other names are taken whole.
+// Tracking follows one station, exactly as named, unless the name ends in -*:
+// KD2YFY-* is a person, covering KD2YFY, KD2YFY-7, KD2YFY-9 and so on.
+const isTracking = (call, name) => (call.endsWith('-*') ? personOf(name) === call.slice(0, -2) : name.toUpperCase() === call);
+const trackLabel = (call) => call.replace(/-\*$/, ' (any station)');
+
+/** A callsign without its suffix. Objects and other names are taken whole. */
 function personOf(name) {
   const base = name.toUpperCase().replace(/-[A-Z0-9]{1,2}$/, '');
   return isCallsign(base) ? base : name.toUpperCase();
 }
 const isCallsign = (text) => /^(?=.*\d)(?=.*[A-Z])[A-Z0-9]{3,7}$/.test(text);
 
-let person = []; // the locked person's stations, the one that moved last first
+let person = []; // the tracked stations, the one that moved last first
 let camera = null; // what the map keeps centred: 'person', 'santa' or null
 let arrived = false; // false until the map has reached the person
 let personMarker = null;
@@ -567,7 +573,7 @@ function setCamera(target) {
 }
 
 function lockOn(call) {
-  settings.lock = call;
+  settings.track = call;
   save();
   person = [];
   personMarker?.remove();
@@ -578,7 +584,7 @@ function lockOn(call) {
 }
 
 function unlock() {
-  settings.lock = null;
+  settings.track = null;
   save();
   person = [];
   personMarker?.remove();
@@ -589,11 +595,11 @@ function unlock() {
 }
 
 async function loadPerson() {
-  const call = settings.lock;
+  const call = settings.track;
   if (!call) return;
   try {
     const rows = await getJson(`api/person?call=${encodeURIComponent(call)}`);
-    if (call === settings.lock) setPerson(rows);
+    if (call === settings.track) setPerson(rows);
   } catch { /* load() reports a lost server and tries again */ }
 }
 
@@ -609,7 +615,7 @@ function hold() {
 }
 
 function setPerson(rows) {
-  if (!settings.lock || (rows[0] && personOf(rows[0].n) !== settings.lock)) return; // from before a change
+  if (!settings.track || (rows[0] && !isTracking(settings.track, rows[0].n))) return; // from before a change
   person = rows;
   const [s] = rows;
   if (s) {
@@ -681,19 +687,19 @@ function drawCards() {
     type: 'button', 'data-key': target, 'aria-pressed': camera === target,
     title: camera === target ? 'The map is following' : 'Follow on the map', onclick,
   }, camera === target ? 'Following' : 'Follow');
-  if (settings.lock) {
+  if (settings.track) {
     const [s] = person;
-    const note = s ? [s.n !== settings.lock && s.n, describe(s.s).name, s.v > 1 && fmt.speed(s.v), `heard ${fmt.age(s.t)} ago`].filter(Boolean).join(', ')
+    const note = s ? [s.n.toUpperCase() !== settings.track && s.n, describe(s.s).name, s.v > 1 && fmt.speed(s.v), `heard ${fmt.age(s.t)} ago`].filter(Boolean).join(', ')
       : 'Not heard yet. The map will go there when they transmit.';
     cards.push(el('div.card', null, s ? iconElement(s.s) : null,
       el('button.text', { type: 'button', 'data-key': 'person-text', onclick: () => { if (person[0]) select(person[0].n); } },
-        el('b', null, settings.lock), el('small', null, note)),
+        el('b', null, trackLabel(settings.track)), el('small', null, note)),
       s ? centreButton('person', () => {
         if (camera === 'person') { setCamera(null); return; }
         setCamera('person');
         setPerson(person);
       }) : null,
-      el('button.icon', { type: 'button', 'data-key': 'unlock', 'aria-label': `Stop tracking ${settings.lock}`, title: 'Stop tracking', onclick: unlock }, closeIcon())));
+      el('button.icon', { type: 'button', 'data-key': 'unlock', 'aria-label': `Stop tracking ${trackLabel(settings.track)}`, title: 'Stop tracking', onclick: unlock }, closeIcon())));
   }
   if (settings.santa) {
     const icon = document.createElement('template');
@@ -719,15 +725,18 @@ search.addEventListener('input', () => {
     try {
       const hits = await getJson(`api/search?q=${encodeURIComponent(q)}`);
       if (q !== search.value.trim()) return;
-      const track = (call, text) => el('button.track', { type: 'button', title: `Lock the map on to ${call}`, onclick() { closeSearch(); lockOn(call); } }, text);
+      const track = (call, text) => el('button.track', { type: 'button', title: `Lock the map on to ${trackLabel(call)}`, onclick() { closeSearch(); lockOn(call); } }, text);
       const who = personOf(q);
       $('#results').replaceChildren(...(hits.length ? hits.map((s) => {
         // Found by its comment, such as a person's name: show the comment.
         const row = stationRow(s, () => open(s.n), !s.n.toUpperCase().includes(q.toUpperCase()) && s.k);
-        row.append(track(personOf(s.n), 'Track'));
+        row.append(track(s.n.toUpperCase(), 'Track'));
         return row;
       }) : [el('p', null, `No station matching “${q}” has been heard.`,
-        isCallsign(who) ? track(who, `Track ${who} once heard`) : null)]));
+        isCallsign(who) ? track(who === q.toUpperCase() ? `${who}-*` : q.toUpperCase(), `Track ${q.toUpperCase()} once heard`) : null)]));
+      if (isCallsign(q.toUpperCase()) && hits.some((s) => personOf(s.n) === who)) {
+        $('#results').append(el('p', null, track(`${who}-*`, `Track whichever ${who} station moved last`)));
+      }
       $('#results').hidden = false;
     } catch { toast('Search is unavailable while the server is unreachable.'); }
   }, 150);
@@ -853,7 +862,7 @@ map.on('moveend', () => {
 const linked = location.hash.match(/(?:^#|&)station=([^&]+)/);
 if (linked) { try { openWhenLoaded = decodeURIComponent(linked[1]); } catch { /* bad link */ } }
 // Carry on tracking after a reload, unless the link is to somebody else.
-if (settings.lock && (!openWhenLoaded || personOf(openWhenLoaded) === settings.lock)) camera = 'person';
+if (settings.track && (!openWhenLoaded || isTracking(settings.track, openWhenLoaded))) camera = 'person';
 applyHoliday();
 refresh();
 

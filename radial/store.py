@@ -23,8 +23,11 @@ def distance_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
 
 
 def belongs_to(name: str, call: str) -> bool:
+    """Whether tracking `call` covers this station. W1AW-* covers W1AW and every W1AW-n."""
     name = name.upper()
-    return name == call or name.startswith(call + "-")
+    if call.endswith("-*"):
+        return name == call[:-2] or name.startswith(call[:-1])
+    return name == call
 
 
 class Station:
@@ -170,7 +173,7 @@ class Store:
         return hits[:limit]
 
     def person(self, call: str) -> list[dict]:
-        """Everything one person has on the air: CALL, CALL-7, CALL-9 and so on.
+        """The station named, or for CALL-* everything one person has on the air.
 
         The one that moved last comes first, so that a car or handheld is
         preferred to a home station that merely transmits more often.

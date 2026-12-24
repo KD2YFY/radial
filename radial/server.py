@@ -3,7 +3,7 @@
     GET /api/stations?bbox=w,s,e,n&hours=h&trails=1   stations in view
     GET /api/station?name=...                         everything about one
     GET /api/search?q=...                             find by name
-    GET /api/person?call=...                          all of one person's stations
+    GET /api/person?call=...                          one station, or all of a person's (W1AW-*)
     GET /api/stream?bbox=w,s,e,n&track=call           server-sent events
     GET /api/status                                   feed health
 """

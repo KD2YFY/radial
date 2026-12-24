@@ -203,6 +203,7 @@ function refresh(force) {
 async function load(box, trails) {
   const id = ++loadId;
   loaded = { box, trails };
+  heard = Date.now();
   const bbox = box.map((x) => x.toFixed(4)).join(',');
   // Listen first, then fetch, so nothing falls between the two.
   early = [];
@@ -210,6 +211,7 @@ async function load(box, trails) {
   stream = new EventSource(`api/stream?bbox=${bbox}${settings.track ? `&track=${encodeURIComponent(settings.track)}` : ''}`);
   loadPerson();
   stream.onmessage = (e) => {
+    heard = Date.now();
     const event = JSON.parse(e.data);
     if (early) early.push(event);
     else receive(event);
@@ -262,6 +264,18 @@ function metres([lon1, lat1], [lon2, lat2]) {
   return 6371000 * Math.hypot((lon2 - lon1) * k * Math.cos((lat1 + lat2) / 2 * k), (lat2 - lat1) * k);
 }
 
+// The server sends something every second, so silence means the connection is dead, even if the
+// browser has not noticed (a phone back from sleep) or has given up (a proxy or tunnel sent an error).
+let heard = Date.now();
+function checkConnection() {
+  if (document.hidden || !stream || Date.now() - heard < 15000) return;
+  showStatus({ feed: 'offline' });
+  lost = false; // this reload catches up
+  refresh(true);
+}
+setInterval(checkConnection, 3000);
+document.addEventListener('visibilitychange', checkConnection);
+
 let lost = false;
 function showStatus(s) {
   if (s.feed === 'offline') lost = true;
@@ -269,11 +283,11 @@ function showStatus(s) {
   node.dataset.state = s.feed;
   node.title = s.server || '';
   node.lastElementChild.textContent = {
-    live: `Live, ${Math.round(s.rate)} packets/s`,
+    live: `Connected, ${Math.round(s.rate)} packets/s`,
     demo: 'Demo, simulated stations',
     connecting: 'Connecting to APRS-IS',
     refused: 'APRS-IS refused the login',
-    offline: 'Server unreachable, retrying',
+    offline: 'Disconnected, retrying',
   }[s.feed];
 }
 

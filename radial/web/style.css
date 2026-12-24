@@ -47,9 +47,9 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 #brand span { color: var(--muted); font-size: 12.5px; }
 h1 { font-size: 18px; font-weight: 650; margin: 0; letter-spacing: -.01em; }
 #status { display: flex; align-items: center; gap: 6px; padding: 0 16px 10px; color: var(--muted); font-size: 12.5px; white-space: nowrap; }
-#status i { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); flex: none; }
-#status[data-state="live"] i { background: var(--ok); }
-#status[data-state="refused"] i, #status[data-state="offline"] i { background: var(--bad); }
+#status i { --dot: var(--warn); width: 10px; height: 10px; margin: 0 3px; border-radius: 50%; background: var(--dot); box-shadow: 0 0 0 3px color-mix(in srgb, var(--dot) 25%, transparent); flex: none; }
+#status[data-state="live"] i { --dot: var(--ok); }
+#status[data-state="refused"] i, #status[data-state="offline"] i { --dot: var(--bad); }
 button.icon { width: 34px; height: 34px; padding: 7px; border: 0; border-radius: 8px; background: none; color: var(--muted); flex: none; }
 button.icon + button.icon { margin-left: -8px; }
 button.icon:hover { background: var(--raised); color: var(--ink); }

@@ -158,7 +158,7 @@ History is kept in the `radial-data` volume, or in `radial.db` when run with Pyt
 | --- | --- |
 | "Connecting to APRS-IS" does not go away | Allow outgoing connections on TCP port 14580 |
 | "APRS-IS refused the login" | Check the callsign for typos |
-| "Server unreachable, retrying" | Radial has stopped. Check the container or terminal log. |
+| "Disconnected, retrying" | Your browser cannot reach Radial. Check your connection, then the container (and `radial-tunnel`, if you use it) or terminal log. |
 | Connected, but no stations | Zoom out and wait a few minutes. Check any filter you set. |
 | Cannot open it from another computer | With Python, add `--host 0.0.0.0` and allow it through the firewall |
 | "Show my location" does nothing | Browsers only allow it over HTTPS or on localhost |

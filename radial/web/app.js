@@ -149,13 +149,13 @@ function addLayers() {
     layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-font': ['Noto Sans Regular'], 'text-size': 12.5, 'text-allow-overlap': true },
     paint: { 'text-color': '#fff' } });
   map.addLayer({ id: 'ring', type: 'circle', source: 'stations', filter: ['==', ['get', 'name'], selected || ''],
-    paint: { 'circle-radius': 19, 'circle-color': 'transparent', 'circle-stroke-width': 3, 'circle-stroke-color': dark ? '#7fb0ff' : '#1f5fc4' } });
+    paint: { 'circle-radius': 20, 'circle-color': 'transparent', 'circle-stroke-width': 3, 'circle-stroke-color': dark ? '#7fb0ff' : '#1f5fc4' } });
   map.addLayer({ id: 'headings', type: 'symbol', source: 'stations', filter: ['all', single, ['has', 'course']],
     layout: { 'icon-image': ['get', 'arrow'], 'icon-rotate': ['get', 'course'], 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-ignore-placement': true } });
   map.addLayer({ id: 'stations', type: 'symbol', source: 'stations', filter: single,
     layout: { 'icon-image': ['get', 'icon'], 'icon-allow-overlap': true,
       'text-field': settings.labels ? ['step', ['zoom'], '', TRAIL_ZOOM, ['get', 'label']] : '',
-      'text-font': ['Noto Sans Regular'], 'text-size': 11.5, 'text-offset': [0, 1.35], 'text-anchor': 'top', 'text-optional': true },
+      'text-font': ['Noto Sans Regular'], 'text-size': 11.5, 'text-offset': [0, 1.55], 'text-anchor': 'top', 'text-optional': true },
     paint: { 'text-color': ink, 'text-halo-color': halo, 'text-halo-width': 1.5 } });
   draw();
   drawSelected();

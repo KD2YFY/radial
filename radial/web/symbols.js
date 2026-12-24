@@ -1,5 +1,7 @@
 // APRS symbols: what each one means, and how it is drawn.
-// The icons are original line drawings on a 24 x 24 grid.
+// The pictures themselves are in art.js.
+
+import { ART, layer } from './art.js';
 
 export const CATEGORIES = {
   mobile: { label: 'Vehicles', color: '#2a6bd4' },
@@ -12,269 +14,289 @@ export const CATEGORIES = {
   other: { label: 'Other', color: '#c23f4a' },
 };
 
-const wheels = (a, b, y = 17, r = 1.8) => [a, b]
-  .map((x) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0-${2 * r} 0`).join('');
-
-const GLYPHS = {
-  car: 'M4 16v-4l2-5h12l2 5v4zM4 12h16M7 16v2M17 16v2',
-  truck: `M5 17H2V6h12v11H9M14 10h4l4 4v3h-2M14 17h2${wheels(7, 18)}`,
-  van: `M5 17H3V7h12l6 5v5h-2M9 17h6M14 7v5h7${wheels(7, 17)}`,
-  bus: `M5 17H3V5h18v12h-2M9 17h6M3 11h18M12 5v6${wheels(7, 17)}`,
-  bike: `M6 15.500l4-7h5l3 7M10 8.500l4 7H6${wheels(6, 18, 15.5, 3.2)}`,
-  moto: `M6 16l4-5h5l3 5M13 7h3l-1 4${wheels(6, 18, 16, 2.8)}`,
-  train: 'M6 4h12v12H6zM6 10h12M8 20l2-4M16 20l-2-4',
-  person: 'M10 5a2 2 0 1 0 4 0a2 2 0 1 0-4 0M12 9v6M8 11h8M12 15l-3 5M12 15l3 5',
-  house: 'M4 11l8-7 8 7M6 10v9h12v-9',
-  building: 'M6 20V4h12v16zM10 8h.01M14 8h.01M10 12h.01M14 12h.01M12 20v-4',
-  cloud: 'M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 11a3.500 3.500 0 0 0 1 7z',
-  bolt: 'M13 3L6 13h5l-1 8 7-10h-5z',
-  drop: 'M12 3c4 5 6 7 6 11a6 6 0 0 1-12 0c0-4 2-6 6-11z',
-  swirl: 'M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0M12 5a7 7 0 0 1 7 7M12 19a7 7 0 0 1-7-7',
-  tower: 'M12 10v10M8.500 13.500a5 5 0 0 1 0-7M15.500 6.500a5 5 0 0 1 0 7M5.500 16.500a9 9 0 0 1 0-13M18.500 3.500a9 9 0 0 1 0 13',
-  gateway: 'M12 3l9 9-9 9-9-9zM8.500 12h7M13 9.500l2.500 2.500-2.500 2.500',
-  antenna: 'M12 4v16M8 20h8M12 9L6 4M12 9l6-5',
-  wifi: 'M4 10a11 11 0 0 1 16 0M7 13.500a7 7 0 0 1 10 0M10 17a3 3 0 0 1 4 0',
-  dish: 'M5 6a9.500 9.500 0 0 0 13 13zM11.500 12.500l5-5M9 18l-2 3h6',
-  satellite: 'M9 12l3-3 3 3-3 3zM10 7L6 3 3 6l4 4M14 17l4 4 3-3-4-4',
-  balloon: 'M12 3a6 6 0 0 1 3 11H9a6 6 0 0 1 3-11zM10 14l.5 4h3l.5-4',
-  rocket: 'M12 3c3 3 4 6 4 10H8c0-4 1-7 4-10zM8 11l-3 5h3M16 11l3 5h-3M12 16v4',
-  plane: 'M12 3v18M3 14l9-5 9 5M8.500 21l3.500-2.500 3.500 2.500',
-  heli: 'M4 5h16M12 5v4M6 14a6 5 0 0 1 12 0v2H9zM18 13h4M7 20h10',
-  sail: 'M12 3v12M12 4l6 10h-6M9.500 8L5 14h4.500M4 17h16l-3 4H7z',
-  ship: 'M4 14h16l-3 6H7zM8 14V9h8v5M12 9V5',
-  cross: 'M12 5v14M5 12h14',
-  flame: 'M12 3c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3 2-4 1 1 1.500 2 2 2 1-3 0-6 1-9z',
-  shield: 'M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z',
-  phone: 'M8 3h8v18H8zM11 18h2',
-  laptop: 'M6 6h12v9H6zM3 18h18',
-  tent: 'M12 5L3 19h18zM12 11l-4 8M12 11l4 8',
-  warning: 'M12 4L3 19h18zM12 10v4M12 16.500v.01',
-  flag: 'M6 21V4h12l-3 4 3 4H6',
-  dot: 'M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0',
-};
-
-// code glyph category meaning
+// code picture category meaning
 const table = (text) => Object.fromEntries(text.trim().split('\n').map((line) => {
-  const [, code, glyph, category, name] = line.trim().match(/^(\S+) (\S+) (\S+) (.+)$/);
-  return [code, { glyph, category, name }];
+  const [, code, art, category, name] = line.trim().match(/^(\S+) (\S+) (\S+) (.+)$/);
+  return [code, { art, category, name }];
 }));
 
 const PRIMARY = table(String.raw`
-! shield other Police or sheriff
-# tower net Digipeater
+! sheriff other Police or sheriff
+# digi net Digipeater
 $ phone home Telephone
-% gateway net DX cluster
-& gateway net Gateway
-' plane air Small aircraft
-( satellite mobile Mobile satellite station
-) person person Wheelchair
-* moto mobile Snowmobile
-+ cross other Red Cross
-, tent person Scouts
+% dx net DX cluster
+& gateway net HF gateway
+' lightplane air Small aircraft
+( satcar mobile Mobile satellite station
+) wheelchair person Wheelchair
+* snowmobile mobile Snowmobile
++ redcross other Red Cross
+, scout person Scouts
 - house home Home station
-. dot other Position
-/ dot other Position
-: flame other Fire
-; tent other Campsite
-< moto mobile Motorcycle
+. redx other Position
+/ reddot other Position
+0 n0 other Numbered marker
+1 n1 other Numbered marker
+2 n2 other Numbered marker
+3 n3 other Numbered marker
+4 n4 other Numbered marker
+5 n5 other Numbered marker
+6 n6 other Numbered marker
+7 n7 other Numbered marker
+8 n8 other Numbered marker
+9 n9 other Numbered marker
+: fire other Fire
+; campsite other Campsite
+< motorcycle mobile Motorcycle
 = train mobile Train
 > car mobile Car
-? laptop net File server
-@ swirl wx Hurricane
-A cross other Aid station
-B laptop net Bulletin board
-C sail water Canoe
-E dot other Event
-F truck mobile Farm vehicle
-G dot other Grid square
-H building home Hotel
-I gateway net TCP/IP station
-K building home School
-L laptop home Computer user
-M laptop home Mac user
-N flag other Traffic net station
+? server net File server
+@ hurricane wx Hurricane
+A aid other Aid station
+B bbs net Bulletin board
+C canoe water Canoe
+E eye other Event
+F tractor mobile Farm vehicle
+G grid3 other Grid square
+H hotel home Hotel
+I tcpip net TCP/IP station
+K school home School
+L pc home Computer user
+M apple home Mac user
+N nts other Traffic net station
 O balloon air Balloon
-P shield mobile Police
-R van mobile Recreational vehicle
-S rocket air Space shuttle
-T antenna home SSTV station
+P police mobile Police car
+Q epicentre other Earthquake
+R rv mobile Recreational vehicle
+S shuttle air Space shuttle
+T sstv home SSTV station
 U bus mobile Bus
-V car mobile ATV
-W cloud wx Weather service site
-X heli air Helicopter
-Y sail water Sailboat
-Z laptop home Windows user
-[ person person Person on foot
-\ warning other Direction finding
-] building home Post office
-^ plane air Large aircraft
-_ cloud wx Weather station
+V atv mobile ATV
+W wxservice wx Weather service site
+X helicopter air Helicopter
+Y sailboat water Sailboat
+Z windows home Windows user
+[ walker person Person on foot
+\ df other Direction finding
+] post home Post office
+^ airliner air Large aircraft
+_ wxsite wx Weather station
 ${'`'} dish home Dish antenna
-a cross mobile Ambulance
-b bike person Bicycle
-c flag other Incident command
-d flame home Fire station
-e person person Horse rider
-f flame mobile Fire engine
-g plane air Glider
-h cross home Hospital
-i sail other Island (IOTA)
-j car mobile Jeep
-k truck mobile Truck
+a ambulance mobile Ambulance
+b bicycle person Bicycle
+c command other Incident command
+d firestation home Fire station
+e horse person Horse rider
+f fireengine mobile Fire engine
+g glider air Glider
+h hospital home Hospital
+i island other Island (IOTA)
+j jeep mobile Jeep
+k pickup mobile Truck
 l laptop home Laptop
-m tower net Mic-E repeater
-n antenna net Node
-o flag other Emergency operations centre
-p dot mobile Rover
-q dot other Grid square
-r antenna net Repeater
-s ship water Powerboat
-t building home Truck stop
-u truck mobile Large truck
+m mice net Mic-E repeater
+n node net Node
+o eoc other Emergency operations centre
+p dog mobile Rover
+q grid2 other Grid square
+r repeater net Repeater
+s powerboat water Powerboat
+t truckstop home Truck stop
+u semi mobile Large truck
 v van mobile Van
-w drop home Water station
-x laptop home Linux user
-y house home House with yagi
-z tent home Shelter
+w water home Water station
+x unix home Linux or Unix user
+y houseyagi home House with yagi
+z shelter home Shelter
 `);
 
 const ALTERNATE = table(String.raw`
-! warning other Emergency
-# tower net Digipeater
-$ building home Bank
-& gateway net Gateway
-' warning other Incident
-( cloud wx Cloudy
-* cloud wx Snow
-- house home House
-. dot other Position
-/ dot other Waypoint
-0 antenna net VoIP or network node
+! emergency other Emergency
+# digistar net Digipeater
+$ bank home Bank
+& gate net Gateway
+' crash other Incident
+( cloudy wx Cloudy
+) firenet other Fire detection
+* snow wx Snow
++ church home Church
+, trefoil person Girl Scouts
+- househf home House
+. question other Position
+/ waypoint other Waypoint
+0 circle net VoIP or network node
 8 wifi net Wi-Fi network node
-9 building home Fuel station
-; tent home Park or picnic area
-< warning wx Weather advisory
-> car mobile Car
-@ swirl wx Hurricane
-A dot other Marker
-E cloud wx Smoke
-G drop wx Rain
-H cloud wx Haze
-I drop wx Rain shower
-K antenna home Kenwood radio
-L tower water Lighthouse
-N dot water Navigation buoy
+9 fuel home Fuel station
+: hail wx Hail
+; picnic home Park or picnic area
+< advisory wx Weather advisory
+> topcar mobile Car
+? info home Information
+@ hurricane wx Hurricane
+A box other Marker
+B blowingsnow wx Blowing snow
+C coastguard water Coast Guard
+D drizzle wx Drizzle
+E chimney wx Smoke
+F freezing wx Freezing rain
+G snowshower wx Snow shower
+H haze wx Haze
+I rain wx Rain shower
+J lightning wx Lightning
+K handheld home Kenwood radio
+L lighthouse water Lighthouse
+N buoy water Navigation buoy
 O rocket air Rocket
-P building home Parking
-Q warning other Earthquake
-R building home Restaurant
+P parking home Parking
+Q epicentre other Earthquake
+R restaurant home Restaurant
 S satellite air Satellite
-T bolt wx Thunderstorm
-U dot wx Sunny
-V antenna net Navigation aid
-W cloud wx Weather service site
-Y antenna home Yaesu radio
-[ person person Person on foot
-^ plane air Aircraft
-_ cloud wx Weather station
-a cross other Emergency communications group
-c shield other Civil defence
-h building other Hamfest or store
-j warning other Work zone
-k truck mobile SUV
-n warning other Marker
+T storm wx Thunderstorm
+U sun wx Sunny
+V vortac net Navigation aid
+W nws wx Weather service site
+X pharmacy home Pharmacy
+Y handheld home Yaesu radio
+[ wallcloud wx Wall cloud
+^ aircraft air Aircraft
+_ wxdisc wx Weather station
+${'`'} rain wx Rain
+a reddiamond other Emergency communications group
+b dust wx Blowing dust or sand
+c civil other Civil defence
+d dxspot net DX spot
+e sleet wx Sleet
+f funnel wx Funnel cloud
+g gale wx Gale warning
+h store other Hamfest or store
+i blackbox other Point of interest
+j workzone other Work zone
+k suv mobile SUV
+m value other Value sign
+n redtriangle other Marker
+o smallcircle other Marker
+p partly wx Partly cloudy
+r restroom home Restrooms
 s ship water Ship
-t swirl wx Tornado
+t tornado wx Tornado
 u truck mobile Truck
-v van mobile Van
-w drop wx Flooding
-y flag wx Skywarn
-{ cloud wx Fog
+v redvan mobile Van
+w flood wx Flooding
+y skywarn wx Skywarn
+z shelter home Shelter
+{ fog wx Fog
 `);
 
 const cache = new Map();
 
-/** Symbol pair, e.g. "/>" or "L&", to { glyph, category, name, overlay }. */
+/** Symbol pair, e.g. "/>" or "L&", to { art, category, name, overlay, badge, icon }. */
 export function describe(symbol) {
   let hit = cache.get(symbol);
   if (!hit) {
     const [id, code] = symbol || '/.';
     const primary = id === '/';
     const overlay = primary || id === '\\' ? '' : id;
-    const known = id === 'D' && code === 'a'
-      ? { glyph: 'antenna', category: 'net', name: 'D-STAR node' }
-      : (primary ? PRIMARY : ALTERNATE)[code];
-    hit = { ...(known || { glyph: '', category: 'other', name: 'Station' }), overlay };
-    if (!known) hit.text = overlay || code;
+    const dstar = id === 'D' && code === 'a';
+    const known = (primary ? PRIMARY : ALTERNATE)[code];
+    hit = { ...(known || { category: 'other', name: 'Station' }), ...(dstar && { category: 'net', name: 'D-STAR node' }), overlay };
     if (code === '&' && 'LR'.includes(overlay || '-')) hit.name = overlay === 'L' ? 'LoRa iGate' : 'Receive-only iGate';
-    if (primary && code >= '0' && code <= '9') hit.name = 'Numbered marker';
-    hit.icon = `${hit.category}|${hit.glyph}|${hit.text || ''}`;
+    // The overlay goes inside pictures with a place for it, and in the corner of the rest.
+    const layers = ART[hit.art] || [`k@17,12,12.8 ${known ? '*' : overlay || code}`];
+    hit.badge = known && !layers.some((l) => l.endsWith(' *')) ? overlay : '';
+    hit.layers = layers.map(layer).map((l) => (l.text === '*' ? { ...l, text: overlay } : l)).filter((l) => l.text !== '');
+    hit.icon = `icon|${symbol || '/.'}`;
     cache.set(symbol, hit);
   }
   return hit;
 }
 
-/** Draw a map image by id: "category|glyph|text", or "arrow|category". */
+const FONT = 'system-ui, "Segoe UI", sans-serif';
+const BADGE = { x: 20.5, y: 20.5, r: 5.5 }; // on the picture's 24 x 24 grid
+
+/** Draw a map image by id: "icon|/>", or "arrow|category". */
 export function drawImage(id) {
-  const [a, b, text] = id.split('|');
-  const arrow = a === 'arrow';
-  const category = CATEGORIES[arrow ? b : a];
-  if (!category) return null;
-  const size = arrow ? 46 : 30;
+  const at = id.indexOf('|');
+  const [kind, name] = [id.slice(0, at), id.slice(at + 1)];
+  if (kind !== 'icon' && !(kind === 'arrow' && CATEGORIES[name])) return null;
+  const size = kind === 'arrow' ? 52 : 34;
   const canvas = Object.assign(document.createElement('canvas'), { width: size * 2, height: size * 2 });
   const c = canvas.getContext('2d');
   c.scale(2, 2);
   c.lineJoin = c.lineCap = 'round';
-  c.fillStyle = category.color;
-  c.strokeStyle = '#fff';
-  if (arrow) {
-    const p = new Path2D('M23 1.500L30 12H16z');
+  if (kind === 'arrow') {
+    const p = new Path2D('M26 1.5L33 12H19z');
+    c.fillStyle = CATEGORIES[name].color;
+    c.strokeStyle = '#fff';
     c.lineWidth = 2.5;
     c.stroke(p);
     c.fill(p);
-  } else {
-    c.shadowColor = 'rgba(0,0,0,.35)';
-    c.shadowBlur = 3;
-    c.shadowOffsetY = 1;
-    c.beginPath();
-    c.arc(15, 15, 12, 0, 7);
-    c.fill();
-    c.shadowColor = 'transparent';
+    return c.getImageData(0, 0, size * 2, size * 2);
+  }
+  const d = describe(name);
+  const circle = (x, y, r) => { c.beginPath(); c.arc(x, y, r, 0, 7); };
+  const write = (text, x, y, px) => {
+    c.font = `700 ${px}px ${FONT}`;
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillText(text, x, y);
+  };
+  c.shadowColor = 'rgba(0,0,0,.35)';
+  c.shadowBlur = 3;
+  c.shadowOffsetY = 1;
+  c.fillStyle = '#fff';
+  circle(17, 17, 14);
+  c.fill();
+  c.shadowColor = 'transparent';
+  c.strokeStyle = CATEGORIES[d.category].color;
+  c.lineWidth = 2;
+  c.stroke();
+  c.translate(7.6, 7.6);
+  c.scale(18.8 / 24, 18.8 / 24);
+  for (const l of d.layers) {
+    c.fillStyle = c.strokeStyle = l.color;
+    if (l.text) { write(l.text, l.x, l.y, l.size); continue; }
+    c.lineWidth = l.width;
+    if (l.width) c.stroke(new Path2D(l.path));
+    else c.fill(new Path2D(l.path));
+  }
+  if (d.badge) {
+    c.fillStyle = '#1f2328';
+    c.strokeStyle = '#fff';
     c.lineWidth = 1.5;
+    circle(BADGE.x, BADGE.y, BADGE.r);
+    c.fill();
     c.stroke();
-    if (b) {
-      c.translate(7.2, 7.2);
-      c.scale(0.65, 0.65);
-      c.lineWidth = 2.3;
-      c.stroke(new Path2D(GLYPHS[b]));
-    } else {
-      c.fillStyle = '#fff';
-      c.font = '600 13px system-ui, sans-serif';
-      c.textAlign = 'center';
-      c.textBaseline = 'middle';
-      c.fillText(text, 15, 15.500);
-    }
+    c.fillStyle = '#fff';
+    write(d.badge, BADGE.x, BADGE.y + 0.5, 9);
   }
   return c.getImageData(0, 0, size * 2, size * 2);
 }
+
+const svgElement = (tag, attributes, text) => {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(attributes)) node.setAttribute(k, v);
+  if (text) node.textContent = text;
+  return node;
+};
+const svgText = (text, x, y, size, fill) => svgElement('text', {
+  x, y, fill, stroke: 'none', 'font-size': size, 'font-weight': 700, 'font-family': FONT, 'text-anchor': 'middle', 'dominant-baseline': 'central',
+}, text);
 
 /** The same icon as a DOM element, for lists. */
 export function iconElement(symbol) {
   const d = describe(symbol);
   const el = document.createElement('span');
   el.className = 'symbol';
-  el.style.background = CATEGORIES[d.category].color;
-  if (d.glyph) {
-    const ns = 'http://www.w3.org/2000/svg';
-    const svg = document.createElementNS(ns, 'svg');
-    svg.setAttribute('viewBox', '0 0 24 24');
-    svg.setAttribute('aria-hidden', 'true');
-    const path = document.createElementNS(ns, 'path');
-    path.setAttribute('d', GLYPHS[d.glyph]);
-    svg.append(path);
-    el.append(svg);
-  } else {
-    el.textContent = d.text;
+  el.style.setProperty('--c', CATEGORIES[d.category].color);
+  const svg = svgElement('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' });
+  svg.append(...d.layers.map((l) => {
+    if (l.text) return svgText(l.text, l.x, l.y, l.size, l.color);
+    return svgElement('path', l.width ? { d: l.path, stroke: l.color, 'stroke-width': l.width } : { d: l.path, fill: l.color, stroke: 'none' });
+  }));
+  if (d.badge) {
+    svg.append(svgElement('circle', { cx: BADGE.x, cy: BADGE.y, r: BADGE.r, fill: '#1f2328', stroke: '#fff', 'stroke-width': 1.5 }),
+      svgText(d.badge, BADGE.x, BADGE.y, 9, '#fff'));
   }
+  el.append(svg);
   return el;
 }

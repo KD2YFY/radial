@@ -99,15 +99,15 @@ button.icon svg { display: block; width: 20px; height: 20px; }
 .card .text { flex: 1; min-width: 0; padding: 0; border: 0; background: none; text-align: left; }
 .card b, .card small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .card small { color: var(--muted); font-size: 12.5px; white-space: normal; }
-.card .symbol { width: 34px; height: 34px; }
-.card .symbol svg { width: 21px; height: 21px; }
+.card .symbol { width: 36px; height: 36px; }
+.card .symbol svg { width: 23px; height: 23px; }
 .card > svg { width: 50px; flex: none; }
 .card .track { margin: 0; }
 .card .track[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--bg); }
 .card .icon { margin-left: -6px; }
 .locked, .sleigh { cursor: pointer; }
 .locked .symbol { width: 44px; height: 44px; border: 3px solid #fff; box-shadow: 0 0 0 3px var(--accent), 0 3px 12px rgb(0 0 0 / .4); }
-.locked .symbol svg { width: 26px; height: 26px; }
+.locked .symbol svg { width: 27px; height: 27px; }
 .locked b { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 7px; padding: 1px 7px; border-radius: 5px; background: var(--bg); font: 600 12px/1.5 var(--mono); white-space: nowrap; box-shadow: 0 1px 4px rgb(0 0 0 / .35); }
 .sleigh svg { display: block; width: 84px; filter: drop-shadow(0 2px 3px rgb(0 0 0 / .45)); }
 
@@ -130,14 +130,14 @@ button.icon svg { display: block; width: 20px; height: 20px; }
 #list, #detail, #results { scrollbar-width: thin; }
 #list { overflow: auto; overscroll-behavior: contain; padding-bottom: 6px; }
 
-.station { display: grid; grid-template-columns: 28px 1fr auto; column-gap: 10px; align-items: center; width: 100%; padding: 6px 16px; border: 0; background: none; text-align: left; }
+.station { display: grid; grid-template-columns: 32px 1fr auto; column-gap: 10px; align-items: center; width: 100%; padding: 6px 16px; border: 0; background: none; text-align: left; }
 .station:hover, .station.active { background: var(--raised); }
 .station b, #detail h2 { font-family: var(--mono); font-weight: 600; font-feature-settings: "zero"; }
 .station span:not(.symbol) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .station small { display: block; color: var(--muted); font-size: 12.5px; }
 .station time { color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
-.symbol { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 600; flex: none; }
-.symbol svg { width: 17px; height: 17px; }
+.symbol { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: #fff; box-shadow: inset 0 0 0 2px var(--c); flex: none; }
+.symbol svg { width: 20px; height: 20px; overflow: visible; }
 
 /* Detail */
 #detail { overflow: auto; overscroll-behavior: contain; padding: 0 16px 16px; border-top: 1px solid var(--line); }

@@ -26,6 +26,7 @@ traffic, and decodes the packets itself. It does not use aprs.fi or any other si
 - Search, station details, raw packets and shareable links
 - Track a station, or a person: the map follows one callsign, or whichever of someone's stations moved last
 - Santa tracking, holiday lights and falling snow, all off until you want them
+- A picture for each APRS symbol, overlay characters included, so stations look the way their owners set them
 - Filter by station type, time heard, or only stations heard over the air (RF)
 - Light and dark themes, miles or kilometres, desktop and phone layouts
 - Decodes plain, compressed, Mic-E, NMEA, object, item, weather and third-party packets

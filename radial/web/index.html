@@ -20,7 +20,7 @@
 <main id="panel" aria-label="Stations">
   <header>
     <div id="brand"><h1>Radial</h1><span>Real-time APRS mapping</span></div>
-    <button id="settings-button" class="icon" aria-label="Settings" aria-expanded="false" aria-controls="settings" title="Settings">
+    <button id="settings-button" class="icon" aria-label="Settings" aria-haspopup="dialog" title="Settings">
       <svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9M13 7a3 3 0 1 0 6 0a3 3 0 1 0-6 0M5 17a3 3 0 1 0 6 0a3 3 0 1 0-6 0"/></svg>
     </button>
     <button id="collapse" class="icon" aria-label="Collapse panel" aria-expanded="true" title="Collapse panel">
@@ -29,20 +29,13 @@
   </header>
   <span id="status" role="status"><i></i><span>Connecting</span></span>
 
-  <form id="settings" hidden>
-    <label>Theme <select name="theme"><option value="auto">Match system</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
-    <label>Units <select name="units"><option value="imperial">Miles, °F</option><option value="metric">Kilometres, °C</option></select></label>
-    <label>Street detail on map <input type="checkbox" name="detailed"></label>
-    <label>Group nearby stations <input type="checkbox" name="cluster"></label>
-    <label>Show trails <input type="checkbox" name="trails"></label>
-    <label>Show callsigns <input type="checkbox" name="labels"></label>
-  </form>
-
   <div id="search">
-    <input type="search" placeholder="Find a callsign or object" aria-label="Find a callsign or object" autocomplete="off" spellcheck="false" maxlength="20">
+    <input type="search" placeholder="Find a callsign, name or object" aria-label="Find a callsign, name or object" autocomplete="off" spellcheck="false" maxlength="20">
     <kbd>/</kbd>
     <ul id="results" hidden></ul>
   </div>
+
+  <div id="cards"></div>
 
   <section id="browse">
     <div class="row">
@@ -63,6 +56,43 @@
 
   <section id="detail" hidden></section>
 </main>
+
+<dialog id="settings" aria-labelledby="settings-title">
+  <header>
+    <h2 id="settings-title">Settings</h2>
+    <button id="settings-close" class="icon" type="button" aria-label="Close settings" title="Close (Esc)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </header>
+  <form>
+    <fieldset>
+      <legend>Appearance</legend>
+      <label><span>Theme</span><select name="theme"><option value="auto">Match system</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+      <label><span>Units</span><select name="units"><option value="imperial">Miles, °F</option><option value="metric">Kilometres, °C</option></select></label>
+    </fieldset>
+    <fieldset>
+      <legend>Map</legend>
+      <label><span>Street detail</span><input type="checkbox" role="switch" name="detailed"></label>
+      <label><span>Group nearby stations</span><input type="checkbox" role="switch" name="cluster"></label>
+      <label><span>Trails</span><input type="checkbox" role="switch" name="trails"></label>
+      <label><span>Callsigns</span><input type="checkbox" role="switch" name="labels"></label>
+    </fieldset>
+    <fieldset>
+      <legend>Holiday</legend>
+      <label><span>Track Santa<small>Follow the sleigh through every time zone on 24 December</small></span><input type="checkbox" role="switch" name="santa"></label>
+      <label><span>Holiday lights and colours</span><input type="checkbox" role="switch" name="festive"></label>
+      <label><span>Falling snow</span><input type="checkbox" role="switch" name="snow"></label>
+    </fieldset>
+    <fieldset>
+      <legend>Server</legend>
+      <dl id="server" class="facts"></dl>
+    </fieldset>
+  </form>
+  <footer>
+    <span>Saved in this browser</span>
+    <button id="settings-reset" type="button">Reset to defaults</button>
+  </footer>
+</dialog>
 
 <div id="toast" role="alert" hidden></div>
 <noscript>Radial needs JavaScript to draw the map.</noscript>

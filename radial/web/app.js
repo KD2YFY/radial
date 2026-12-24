@@ -1,4 +1,6 @@
 import { CATEGORIES, describe, drawImage, iconElement } from './symbols.js';
+import { SLEIGH, santaAt } from './santa.js';
+import { setSnow } from './snow.js';
 
 const $ = (selector) => document.querySelector(selector);
 const TRAIL_ZOOM = 7; // trails and labels are drawn from here in
@@ -10,7 +12,9 @@ const settings = {
   theme: 'auto',
   units: /-(US|LR|MM)$/.test(navigator.language) ? 'imperial' : 'metric',
   detailed: false, cluster: true, trails: true, labels: true,
+  santa: false, festive: false, snow: false,
   hours: 1, via: 'all', hidden: [], view: null,
+  lock: null, // callsign of the person being tracked
 };
 try { Object.assign(settings, JSON.parse(localStorage.radial || '{}')); } catch { /* start fresh */ }
 const save = () => { try { localStorage.radial = JSON.stringify(settings); } catch { /* private mode */ } };
@@ -24,7 +28,7 @@ document.documentElement.dataset.theme = isDark() ? 'dark' : 'light';
 
 const imperial = () => settings.units === 'imperial';
 const fmt = {
-  speed: (kmh) => (imperial() ? `${Math.round(kmh / 1.609)} mph` : `${Math.round(kmh)} km/h`),
+  speed: (kmh) => (imperial() ? `${Math.round(kmh / 1.609).toLocaleString()} mph` : `${Math.round(kmh).toLocaleString()} km/h`),
   height: (m) => (imperial() ? `${Math.round(m / 0.3048).toLocaleString()} ft` : `${Math.round(m).toLocaleString()} m`),
   distance: (km) => (imperial() ? `${(km / 1.609).toFixed(1)} mi` : `${km.toFixed(1)} km`),
   temp: (c) => (imperial() ? `${Math.round(c * 1.8 + 32)} °F` : `${c.toFixed(1)} °C`),
@@ -121,6 +125,9 @@ function addLayers() {
   const grouped = ['has', 'point_count'];
   const line = { 'line-cap': 'round', 'line-join': 'round' };
 
+  map.addSource('santa', { type: 'geojson', data: EMPTY });
+  map.addLayer({ id: 'santa', type: 'line', source: 'santa', layout: line,
+    paint: { 'line-color': dark ? '#ff7b82' : '#c8202c', 'line-width': 2.5, 'line-dasharray': [1, 2.2] } });
   map.addSource('trails', { type: 'geojson', data: EMPTY });
   map.addSource('selected', { type: 'geojson', data: EMPTY });
   map.addSource('stations', {
@@ -150,6 +157,7 @@ function addLayers() {
     paint: { 'text-color': ink, 'text-halo-color': halo, 'text-halo-width': 1.5 } });
   draw();
   drawSelected();
+  drawSanta();
 }
 map.on('style.load', addLayers);
 
@@ -197,7 +205,8 @@ async function load(box, trails) {
   // Listen first, then fetch, so nothing falls between the two.
   early = [];
   stream?.close();
-  stream = new EventSource(`api/stream?bbox=${bbox}`);
+  stream = new EventSource(`api/stream?bbox=${bbox}${settings.lock ? `&track=${encodeURIComponent(settings.lock)}` : ''}`);
+  loadPerson();
   stream.onmessage = (e) => {
     const event = JSON.parse(e.data);
     if (early) early.push(event);
@@ -226,8 +235,9 @@ async function load(box, trails) {
   }
 }
 
-function receive({ status, stations: rows, removed }) {
+function receive({ status, stations: rows, removed, person: update }) {
   showStatus(status);
+  if (update) setPerson(update);
   for (const name of removed) stations.delete(name);
   for (const row of rows) {
     const old = stations.get(row.n);
@@ -310,7 +320,7 @@ function draw() {
   const features = [];
   const trails = [];
   for (const s of stations.values()) {
-    if (!visible(s) && s.n !== selected) continue;
+    if ((!visible(s) && s.n !== selected) || (settings.lock && s.n === person[0]?.n)) continue; // that one has its own marker
     const d = describe(s.s);
     const properties = { name: s.n, icon: d.icon, label: d.category === 'wx' && s.w != null ? `${s.n}\n${fmt.temp(s.w)}` : s.n };
     if (s.c && s.v > 1) Object.assign(properties, { course: s.c, arrow: `arrow|${d.category}` });
@@ -348,9 +358,9 @@ function pulse(s) {
 
 // ------------------------------------------------------------------ list
 
-function stationRow(s, onclick) {
+function stationRow(s, onclick, comment) {
   const d = describe(s.s);
-  const note = [d.name, s.v > 1 && fmt.speed(s.v), s.w != null && fmt.temp(s.w)].filter(Boolean).join(', ');
+  const note = comment || [d.name, s.v > 1 && fmt.speed(s.v), s.w != null && fmt.temp(s.w)].filter(Boolean).join(', ');
   return el('li', null, el('button.station', { type: 'button', onclick },
     iconElement(s.s), el('span', null, el('b', null, s.n), el('small', null, note)), el('time', null, fmt.age(s.t))));
 }
@@ -396,7 +406,6 @@ function drawCategories() {
 
 let selected = null;
 let detail = null;
-let following = false;
 let openWhenLoaded = null;
 
 function setHash() {
@@ -407,7 +416,7 @@ function setHash() {
 
 async function select(name, go) {
   selected = name;
-  following = false;
+  if (!settings.lock || personOf(name) !== settings.lock) setCamera(null); // looking at something else
   detail = null;
   $('#panel').classList.remove('collapsed');
   setHash();
@@ -422,15 +431,14 @@ async function select(name, go) {
 }
 
 /** Centre in the part of the map that the panel does not cover. */
+const clearOfPanel = () => (innerWidth <= 640 ? [0, -innerHeight * 0.25] : [180, 0]);
 function centre(point, zoom) {
-  const narrow = innerWidth <= 640;
   map.easeTo({ center: point, zoom: zoom ?? map.getZoom(), duration: calm.matches ? 0 : 700,
-    offset: narrow ? [0, -innerHeight * 0.25] : [180, 0] });
+    offset: clearOfPanel() });
 }
 
 function deselect() {
   selected = detail = null;
-  following = false;
   setHash();
   $('#detail').hidden = true;
   $('#browse').hidden = false;
@@ -448,7 +456,6 @@ async function refreshDetail() {
     detail = d;
     drawDetail();
     drawSelected();
-    if (following) centre([d.lon, d.lat]);
   } catch (e) {
     if (selected !== name) return;
     toast(e.status === 404 ? `${name} has not been heard recently.` : 'Could not load that station.');
@@ -506,17 +513,16 @@ function drawDetail() {
     ['Packets', d.count.toLocaleString()],
   ]);
 
-  const follow = el('button', { type: 'button', 'aria-pressed': following, onclick() {
-    following = !following;
-    follow.setAttribute('aria-pressed', following);
-    if (following) centre([detail.lon, detail.lat], Math.max(map.getZoom(), 12));
-  } }, 'Follow');
+  const who = personOf(d.name);
+  const locked = settings.lock === who;
+  const track = el('button.wide', { type: 'button', 'aria-pressed': locked,
+    onclick: () => (locked ? unlock() : lockOn(who)) }, locked ? `Stop tracking ${who}` : `Track ${who}`);
 
   $('#detail').replaceChildren(...[
     el('div.top', null, iconElement(d.symbol),
       el('div', null, el('h2', null, d.name), el('small', null, kind.name)),
       el('button.icon', { type: 'button', 'aria-label': 'Close', title: 'Close (Esc)', onclick: deselect }, closeIcon())),
-    el('div.actions', null, follow,
+    el('div.actions', null, track,
       el('button', { type: 'button', onclick: () => centre([detail.lon, detail.lat], Math.max(map.getZoom(), 14)) }, 'Zoom to'),
       el('button', { type: 'button', async onclick() {
         try { await navigator.clipboard.writeText(location.href); toast('Link copied.'); } catch { toast('Copy the link from the address bar.'); }
@@ -539,6 +545,168 @@ function closeIcon() {
   return t.content;
 }
 
+// ------------------------------------------------------------------ tracking a person
+
+// A person is a callsign without its suffix: KD2YFY covers KD2YFY-7, KD2YFY-9 and so on.
+// Objects and other names are taken whole.
+function personOf(name) {
+  const base = name.toUpperCase().replace(/-[A-Z0-9]{1,2}$/, '');
+  return isCallsign(base) ? base : name.toUpperCase();
+}
+const isCallsign = (text) => /^(?=.*\d)(?=.*[A-Z])[A-Z0-9]{3,7}$/.test(text);
+
+let person = []; // the locked person's stations, the one that moved last first
+let camera = null; // what the map keeps centred: 'person', 'santa' or null
+let arrived = false; // false until the map has reached the person
+let personMarker = null;
+
+function setCamera(target) {
+  camera = target;
+  arrived = false;
+  drawCards();
+}
+
+function lockOn(call) {
+  settings.lock = call;
+  save();
+  person = [];
+  personMarker?.remove();
+  personMarker = null;
+  setCamera('person');
+  refresh(true); // the live stream needs to know who to report on
+  if (detail) drawDetail();
+}
+
+function unlock() {
+  settings.lock = null;
+  save();
+  person = [];
+  personMarker?.remove();
+  personMarker = null;
+  setCamera(camera === 'person' ? null : camera);
+  refresh(true);
+  if (detail) drawDetail();
+}
+
+async function loadPerson() {
+  const call = settings.lock;
+  if (!call) return;
+  try {
+    const rows = await getJson(`api/person?call=${encodeURIComponent(call)}`);
+    if (call === settings.lock) setPerson(rows);
+  } catch { /* load() reports a lost server and tries again */ }
+}
+
+/** Keep the person centred. Runs every second too, in case a zoom or resize cut a move short. */
+function hold() {
+  if (camera !== 'person' || !person[0] || map.isMoving()) return;
+  const [lon, lat] = person[0].p;
+  const here = map.project([lon + 360 * Math.round((map.getCenter().lng - lon) / 360), lat]);
+  const [dx, dy] = clearOfPanel();
+  const { clientWidth: w, clientHeight: h } = map.getContainer();
+  if (Math.hypot(here.x - w / 2 - dx, here.y - h / 2 - dy) < 4) arrived = true;
+  else centre([lon, lat], arrived ? map.getZoom() : Math.max(map.getZoom(), 12));
+}
+
+function setPerson(rows) {
+  if (!settings.lock || (rows[0] && personOf(rows[0].n) !== settings.lock)) return; // from before a change
+  person = rows;
+  const [s] = rows;
+  if (s) {
+    if (!personMarker) {
+      const node = el('div.locked', { onclick(e) { e.stopPropagation(); select(person[0].n); } });
+      personMarker = new maplibregl.Marker({ element: node }).setLngLat(s.p).addTo(map);
+    }
+    const node = personMarker.setLngLat(s.p).getElement();
+    if (node.dataset.symbol !== s.s) {
+      node.dataset.symbol = s.s;
+      node.replaceChildren(iconElement(s.s), el('b'));
+    }
+    node.lastElementChild.textContent = s.n;
+    hold();
+  } else {
+    personMarker?.remove();
+    personMarker = null;
+  }
+  drawCards();
+}
+
+// ------------------------------------------------------------------ Santa
+
+let santaMarker = null;
+
+function drawSanta() {
+  if (!settings.santa) {
+    santaMarker?.remove();
+    santaMarker = null;
+    map.getSource('santa')?.setData(EMPTY);
+    return;
+  }
+  const { p, route } = santaAt(Date.now());
+  if (!santaMarker) {
+    const node = el('div.sleigh', { title: 'Santa', onclick(e) { e.stopPropagation(); followSanta(); } });
+    node.innerHTML = SLEIGH;
+    santaMarker = new maplibregl.Marker({ element: node }).setLngLat(p).addTo(map);
+  }
+  santaMarker.setLngLat(p);
+  map.getSource('santa')?.setData(route.length < 2 ? EMPTY
+    : { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: route } });
+  if (camera === 'santa' && !map.isMoving()) centre(p);
+}
+
+function followSanta() {
+  setCamera('santa');
+  centre(santaAt(Date.now()).p, Math.min(map.getZoom(), 4));
+}
+
+function santaNews() {
+  const s = santaAt(Date.now());
+  if (s.state === 'home') return 'Back at the North Pole with his feet up';
+  if (s.state === 'waiting') {
+    const minutes = Math.ceil((s.takeoff - Date.now()) / 60000);
+    const [d, h, m] = [Math.floor(minutes / 1440), Math.floor(minutes / 60) % 24, minutes % 60];
+    return `Loading the sleigh. Takes off in ${d ? `${d} day${d === 1 ? '' : 's'}` : h ? `${h} h ${m} min` : `${m} min`}`;
+  }
+  const time = new Date(s.eta).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const where = s.state === 'delivering' && s.from !== 'North Pole' ? `Delivering in ${s.from}` : `Flying at ${fmt.speed(s.speed)}`;
+  return `${where}. Next: ${s.to}, ${time}. ${(s.gifts / 1e6).toLocaleString([], { maximumFractionDigits: 0 })} million gifts delivered`;
+}
+
+// ------------------------------------------------------------------ cards
+
+/** The people (well, person and Santa) the map can stay locked on to. */
+function drawCards() {
+  const cards = [];
+  const centreButton = (target, onclick) => el('button.track', {
+    type: 'button', 'data-key': target, 'aria-pressed': camera === target,
+    title: camera === target ? 'The map is following' : 'Follow on the map', onclick,
+  }, camera === target ? 'Following' : 'Follow');
+  if (settings.lock) {
+    const [s] = person;
+    const note = s ? [s.n !== settings.lock && s.n, describe(s.s).name, s.v > 1 && fmt.speed(s.v), `heard ${fmt.age(s.t)} ago`].filter(Boolean).join(', ')
+      : 'Not heard yet. The map will go there when they transmit.';
+    cards.push(el('div.card', null, s ? iconElement(s.s) : null,
+      el('button.text', { type: 'button', 'data-key': 'person-text', onclick: () => { if (person[0]) select(person[0].n); } },
+        el('b', null, settings.lock), el('small', null, note)),
+      s ? centreButton('person', () => {
+        if (camera === 'person') { setCamera(null); return; }
+        setCamera('person');
+        setPerson(person);
+      }) : null,
+      el('button.icon', { type: 'button', 'data-key': 'unlock', 'aria-label': `Stop tracking ${settings.lock}`, title: 'Stop tracking', onclick: unlock }, closeIcon())));
+  }
+  if (settings.santa) {
+    const icon = document.createElement('template');
+    icon.innerHTML = SLEIGH;
+    cards.push(el('div.card.santa', null, icon.content,
+      el('div.text', null, el('b', null, 'Santa'), el('small', null, santaNews())),
+      centreButton('santa', () => (camera === 'santa' ? setCamera(null) : followSanta()))));
+  }
+  const focused = $('#cards').contains(document.activeElement) && document.activeElement.dataset.key;
+  $('#cards').replaceChildren(...cards);
+  if (focused) $(`#cards [data-key=${focused}]`)?.focus(); // redrawn under the keyboard
+}
+
 // ------------------------------------------------------------------ search
 
 const search = $('#search input');
@@ -551,15 +719,25 @@ search.addEventListener('input', () => {
     try {
       const hits = await getJson(`api/search?q=${encodeURIComponent(q)}`);
       if (q !== search.value.trim()) return;
-      $('#results').replaceChildren(...(hits.length ? hits.map((s) => stationRow(s, () => open(s.n)))
-        : [el('p', null, `No station matching “${q}” has been heard.`)]));
+      const track = (call, text) => el('button.track', { type: 'button', title: `Lock the map on to ${call}`, onclick() { closeSearch(); lockOn(call); } }, text);
+      const who = personOf(q);
+      $('#results').replaceChildren(...(hits.length ? hits.map((s) => {
+        // Found by its comment, such as a person's name: show the comment.
+        const row = stationRow(s, () => open(s.n), !s.n.toUpperCase().includes(q.toUpperCase()) && s.k);
+        row.append(track(personOf(s.n), 'Track'));
+        return row;
+      }) : [el('p', null, `No station matching “${q}” has been heard.`,
+        isCallsign(who) ? track(who, `Track ${who} once heard`) : null)]));
       $('#results').hidden = false;
     } catch { toast('Search is unavailable while the server is unreachable.'); }
   }, 150);
 });
-function open(name) {
+function closeSearch() {
   search.value = '';
   $('#results').hidden = true;
+}
+function open(name) {
+  closeSearch();
   select(name, true);
 }
 $('#search').addEventListener('keydown', (e) => {
@@ -569,14 +747,15 @@ $('#search').addEventListener('keydown', (e) => {
     e.preventDefault();
     (buttons[at + (e.key === 'ArrowDown' ? 1 : -1)] || search).focus();
   } else if (e.key === 'Enter' && e.target === search) {
-    buttons[0]?.click();
+    $('#results .station')?.click();
   }
 });
 document.addEventListener('click', (e) => { if (!e.target.closest('#search')) $('#results').hidden = true; });
 document.addEventListener('keydown', (e) => {
+  if ($('#settings').open) return;
   if (e.key === '/' && !e.target.closest('input, select')) { e.preventDefault(); search.focus(); }
   if (e.key === 'Escape') {
-    if (!$('#results').hidden || search.value) { search.value = ''; $('#results').hidden = true; } else if (selected) deselect();
+    if (!$('#results').hidden || search.value) { closeSearch(); } else if (selected) deselect();
   }
 });
 
@@ -586,14 +765,39 @@ $('#collapse').addEventListener('click', (e) => {
   const shut = $('#panel').classList.toggle('collapsed');
   e.currentTarget.setAttribute('aria-expanded', !shut);
 });
-$('#settings-button').addEventListener('click', (e) => {
-  const show = $('#settings').hidden || $('#panel').classList.contains('collapsed');
-  $('#panel').classList.remove('collapsed');
-  $('#settings').hidden = !show;
-  e.currentTarget.setAttribute('aria-expanded', show);
+const dialog = $('#settings');
+$('#settings-button').addEventListener('click', async () => {
+  dialog.showModal();
+  try {
+    const s = await getJson('api/status');
+    $('#server').replaceWith(Object.assign(pairs('dl.facts', [
+      ['Feed', $('#status').textContent],
+      ['Connected to', s.server],
+      ['Stations', s.stations.toLocaleString()],
+      ['Packets', `${s.received.toLocaleString()} since it started`],
+      ['Keeps', `Stations heard in the last ${s.hours} h`],
+      ['Version', `Radial ${s.version}`],
+    ]), { id: 'server' }));
+  } catch { $('#server').textContent = 'The server is unreachable.'; }
+});
+$('#settings-close').addEventListener('click', () => dialog.close());
+dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); }); // the backdrop
+$('#settings-reset').addEventListener('click', () => {
+  if (!confirm('Reset every setting, and stop tracking anyone?')) return;
+  try { localStorage.removeItem('radial'); } catch { /* private mode */ }
+  location.assign(location.pathname);
 });
 
-for (const input of $('#settings').elements) {
+function applyHoliday() {
+  document.documentElement.toggleAttribute('data-festive', settings.festive);
+  setSnow(settings.snow);
+  if (!settings.santa && camera === 'santa') setCamera(null);
+  drawSanta();
+  drawCards();
+}
+
+for (const input of dialog.querySelector('form').elements) {
+  if (!input.name) continue; // fieldsets
   if (input.type === 'checkbox') input.checked = settings[input.name];
   else input.value = settings[input.name];
   input.addEventListener('change', () => {
@@ -601,7 +805,10 @@ for (const input of $('#settings').elements) {
     save();
     if (input.name === 'theme' || input.name === 'detailed') applyTheme();
     else if (input.name === 'cluster' || input.name === 'labels') map.setStyle(styleUrl(), { diff: false });
-    else { scale.setUnit(settings.units); draw(); drawList(); if (detail) drawDetail(); }
+    else if (['santa', 'festive', 'snow'].includes(input.name)) {
+      applyHoliday();
+      if (input.name === 'santa' && settings.santa) followSanta();
+    } else { scale.setUnit(settings.units); draw(); drawList(); drawCards(); if (detail) drawDetail(); }
   });
 }
 for (const name of ['hours', 'via']) {
@@ -633,11 +840,7 @@ for (const layer of ['clusters', 'stations']) {
   map.on('mouseenter', layer, () => { map.getCanvas().style.cursor = 'pointer'; });
   map.on('mouseleave', layer, () => { map.getCanvas().style.cursor = ''; });
 }
-map.on('dragstart', () => {
-  if (!following) return;
-  following = false;
-  if (detail) drawDetail();
-});
+map.on('dragstart', () => { if (camera) setCamera(null); }); // still tracked, just not centred
 
 let moveTimer;
 map.on('moveend', () => {
@@ -649,12 +852,22 @@ map.on('moveend', () => {
 
 const linked = location.hash.match(/(?:^#|&)station=([^&]+)/);
 if (linked) { try { openWhenLoaded = decodeURIComponent(linked[1]); } catch { /* bad link */ } }
+// Carry on tracking after a reload, unless the link is to somebody else.
+if (settings.lock && (!openWhenLoaded || personOf(openWhenLoaded) === settings.lock)) camera = 'person';
+applyHoliday();
 refresh();
+
+setInterval(() => {
+  if (document.hidden) return;
+  if (settings.santa) drawSanta();
+  hold();
+}, 1000);
 
 // Keep ages ticking and let old stations drop off when nothing arrives.
 setInterval(() => {
   if (document.hidden) return;
   drawList();
+  drawCards();
   for (const t of document.querySelectorAll('[data-t]')) t.textContent = `${fmt.age(t.dataset.t)} ago`;
 }, 5000);
 setInterval(() => { if (!document.hidden) draw(); }, 60000);

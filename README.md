@@ -23,7 +23,9 @@ traffic, and decodes the packets itself. It does not use aprs.fi or any other si
 ## Features
 
 - Live positions, trails, headings, objects and weather, updated every second
-- Search, station details, raw packets, follow mode and shareable links
+- Search, station details, raw packets and shareable links
+- Track a person: the map locks on to a callsign and follows whichever of their stations moved last
+- Santa tracking, holiday lights and falling snow, all off until you want them
 - Filter by station type, time heard, or only stations heard over the air (RF)
 - Light and dark themes, miles or kilometres, desktop and phone layouts
 - Decodes plain, compressed, Mic-E, NMEA, object, item, weather and third-party packets
@@ -85,18 +87,38 @@ Then open <http://localhost:8073>. On Linux and macOS the command may be `python
 | To | Do this |
 | --- | --- |
 | See a station's details | Select it on the map or in the list |
-| Find a station | Press `/` and type part of a callsign or object name |
-| Keep a moving station centred | Open it and select **Follow** |
+| Find a station | Press `/` and type part of a callsign, object name or comment |
+| Track a person | Search for them and select **Track** |
 | Share what you are looking at | Copy the address bar, or **Copy link** on a station |
 | Hide a type of station | Select its name, such as **Weather** |
 | Hide internet-only stations | Select **RF only** |
 | Look further back | Select **6 h** or **24 h** |
-| Change theme, units or labels | Open settings at the top of the panel |
+| Change theme, units, labels or holiday extras | Open settings at the top of the panel |
 | Close a station | Press `Esc` |
 
 Numbered circles are groups of stations. Select one to zoom in.
 
+### Tracking a person
+
+Tracking works on a callsign without its suffix, so tracking `W1AW` covers `W1AW-7`, `W1AW-9` and the rest.
+The map shows the icon they transmit and stays centred on the station that moved most recently. Drag the map
+to look elsewhere, and select **Follow** to return. The lock survives a reload, and you can track someone who
+has not been heard yet.
+
+APRS packets carry callsigns, not names. Searching for a name finds only people who put it in their comment.
+
+### Santa
+
+![Santa over New Zealand, with holiday lights and snow](docs/santa.jpg)
+
+Switch on **Track Santa** in settings. He takes off from the North Pole at 09:00 UTC on 24 December, reaches
+each time zone around its midnight, and is home by 13:00 UTC on the 25th. The rest of the year there is a
+countdown. His route is worked out in your browser: it is never sent to APRS-IS or mixed with real stations.
+
 ## Settings
+
+Display settings are on the settings page in the app, and each browser keeps its own. The server settings
+below are not on that page, because anyone who can open Radial could change them.
 
 With Docker, set these as environment variables:
 

@@ -22,6 +22,11 @@ def distance_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     return 12742 * math.asin(math.sqrt(min(1.0, h)))
 
 
+def belongs_to(name: str, call: str) -> bool:
+    name = name.upper()
+    return name == call or name.startswith(call + "-")
+
+
 class Station:
     __slots__ = ("name", "src", "kind", "lat", "lon", "symbol", "first", "last",
                  "count", "course", "speed", "altitude", "ambiguity", "phg",
@@ -156,11 +161,25 @@ class Store:
                 if s.last >= since and view.contains(s.lon, s.lat)]
 
     def search(self, q: str, limit: int = 12) -> list[Station]:
+        """Match names first, then comments, where many people put their own name."""
         q = q.upper()
-        hits = [s for s in self.stations.values() if q in s.name.upper()]
-        hits.sort(key=lambda s: (s.name.upper() != q,
-                                 not s.name.upper().startswith(q), -s.last))
+        hits = [s for s in self.stations.values() if q in s.name.upper()
+                or (len(q) > 2 and q in (s.comment or "").upper())]
+        hits.sort(key=lambda s: (s.name.upper() != q, not s.name.upper().startswith(q),
+                                 q not in s.name.upper(), -s.last))
         return hits[:limit]
+
+    def person(self, call: str) -> list[dict]:
+        """Everything one person has on the air: CALL, CALL-7, CALL-9 and so on.
+
+        The one that moved last comes first, so that a car or handheld is
+        preferred to a home station that merely transmits more often.
+        """
+        call = call.upper()
+        rows = [s.summary() | {"mt": s.trail[-1][2] if len(s.trail) > 1 else 0}
+                for s in self.stations.values() if belongs_to(s.name, call)]
+        rows.sort(key=lambda r: (-r["mt"], -r["t"], r["n"]))
+        return rows
 
 
 class View:

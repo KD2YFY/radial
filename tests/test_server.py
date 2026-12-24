@@ -47,6 +47,23 @@ class StoreTest(unittest.TestCase):
             self.assertEqual(b.stations["N0CALL-9"].raw[0][1], HERE)
             b.db.close()
 
+    def test_person_prefers_the_station_that_moved(self):
+        st = Store(None, 24)
+        st.apply(parse(HERE), 1000)
+        st.apply(parse(THERE), 1010)
+        for i in range(3):  # home station: heard later, never moves
+            st.apply(parse(HERE.replace("N0CALL-9", "N0CALL")), 2000 + i)
+        st.apply(parse(HERE.replace("N0CALL-9", "N0CALLX-9")), 3000)  # someone else
+        self.assertEqual([r["n"] for r in st.person("n0call")], ["N0CALL-9", "N0CALL"])
+        self.assertEqual(st.person("NOPE"), [])
+
+    def test_search_finds_names_in_comments(self):
+        st = Store(None, 24)
+        st.apply(parse(HERE.replace("N0CALL-9", "X1Y") + "Alice mobile"), 5)
+        st.apply(parse(HERE.replace("N0CALL-9", "AL1CE")), 1)
+        self.assertEqual([s.name for s in st.search("alice")], ["X1Y"])
+        self.assertEqual([s.name for s in st.search("al")], ["AL1CE"])  # too short for comments
+
     def test_view_across_antimeridian(self):
         v = View("170,-10,190,10")
         self.assertTrue(v.contains(175, 0) and v.contains(-175, 0))
@@ -104,6 +121,17 @@ class HttpTest(unittest.IsolatedAsyncioTestCase):
         self.app.changed["N0CALL-9"] = "update"
         event = await asyncio.wait_for(r.readuntil(b"\n\n"), 5)
         self.assertEqual(json.loads(event[6:])["stations"][0]["n"], "N0CALL-9")
+        w.close()
+        task.cancel()
+
+    async def test_stream_tracks_a_person_outside_the_view(self):
+        task = asyncio.create_task(self.app.run_broadcast())
+        r, w = await asyncio.open_connection("127.0.0.1", self.port)
+        w.write(b"GET /api/stream?bbox=0,0,1,1&track=n0call HTTP/1.1\r\n\r\n")
+        await r.readuntil(b"retry: 3000\n\n")
+        self.app.changed["N0CALL-9"] = "update"
+        event = json.loads((await asyncio.wait_for(r.readuntil(b"\n\n"), 5))[6:])
+        self.assertEqual((event["stations"], event["person"][0]["n"]), ([], "N0CALL-9"))
         w.close()
         task.cancel()
 

@@ -3,7 +3,8 @@
     GET /api/stations?bbox=w,s,e,n&hours=h&trails=1   stations in view
     GET /api/station?name=...                         everything about one
     GET /api/search?q=...                             find by name
-    GET /api/stream?bbox=w,s,e,n                      server-sent events
+    GET /api/person?call=...                          all of one person's stations
+    GET /api/stream?bbox=w,s,e,n&track=call           server-sent events
     GET /api/status                                   feed health
 """
 
@@ -18,9 +19,10 @@ from collections import deque
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
 
+from . import __version__
 from .feed import Feed
 from .parser import ParseError, parse
-from .store import Store, View
+from .store import Store, View, belongs_to
 
 log = logging.getLogger("radial.server")
 
@@ -38,8 +40,9 @@ def dumps(obj) -> str:
 
 
 class Client:
-    def __init__(self, view: View):
+    def __init__(self, view: View, track: str = ""):
         self.view = view
+        self.track = track.upper()  # a callsign to report on wherever it goes
         self.queue: asyncio.Queue[str] = asyncio.Queue(maxsize=30)
 
 
@@ -81,9 +84,14 @@ class App:
             live = [s for n in changed if (s := self.store.stations.get(n))]
             encoded = [(s.lon, s.lat, dumps(s.summary())) for s in live]
             status = dumps(self.status())
+            people = {}
+            for call in {c.track for c in self.clients if c.track}:
+                if any(belongs_to(name, call) for name in changed):
+                    people[call] = dumps(self.store.person(call))
             for c in list(self.clients):
+                person = f'"person":{people[c.track]},' if c.track in people else ""
                 rows = ",".join(j for lon, lat, j in encoded if c.view.contains(lon, lat))
-                event = (f'data: {{"status":{status},"stations":[{rows}],'
+                event = (f'data: {{"status":{status},{person}"stations":[{rows}],'
                          f'"removed":{dumps(removed)}}}\n\n')
                 try:
                     c.queue.put_nowait(event)
@@ -109,9 +117,14 @@ class App:
 
     def api(self, path: str, q: dict[str, str]):
         if path == "/api/status":
-            return self.status() | {"received": self.received, "undecoded": self.undecoded}
+            return self.status() | {"received": self.received, "undecoded": self.undecoded,
+                                    "hours": self.store.keep / 3600, "version": __version__}
         if path == "/api/search":
-            return [s.summary() for s in self.store.search(q["q"].strip())] if q["q"].strip() else []
+            text = q["q"].strip()
+            return [s.summary() | {"k": s.comment or ""}
+                    for s in self.store.search(text)] if text else []
+        if path == "/api/person":
+            return self.store.person(q["call"])
         if path == "/api/station":
             s = self.store.stations.get(q["name"])
             return s.detail() if s else None
@@ -190,7 +203,7 @@ class App:
             await self.respond(writer, 503, b"Too many viewers", "text/plain")
             return
         try:
-            client = Client(View(query["bbox"]))
+            client = Client(View(query["bbox"]), query.get("track", ""))
         except (KeyError, ValueError):
             await self.respond(writer, 400, b"bad bbox", "text/plain")
             return

@@ -169,7 +169,18 @@ from its **Raw packets**.
 ## Hosting it publicly
 
 Radial has no accounts: anyone who can reach it can use it. Everything it shows is already public APRS
-traffic. To put it on the internet, run it behind a reverse proxy such as Caddy or nginx for HTTPS.
+traffic. To put it on the internet, use a Cloudflare Tunnel, or a reverse proxy such as Caddy or nginx for HTTPS.
+
+With a Cloudflare Tunnel you open no ports on your router. Your domain's DNS must be on Cloudflare.
+
+1. In the Cloudflare dashboard, under **Networking > Tunnels**, create a **Cloudflared** tunnel and copy its token,
+   which starts with `eyJ`.
+2. Give the tunnel a public hostname, such as `radial.example.com`, with the service type **HTTP** and the URL
+   `radial:8073`.
+3. Replace the contents of your stack with [`docker-compose.tunnel.yml`](docker-compose.tunnel.yml), add a variable
+   named `TUNNEL_TOKEN` holding the token, and redeploy. Keep the stack's name so that it keeps its history.
+
+To admit only people you choose, add a Cloudflare Access policy for that hostname.
 
 Visitors' browsers load the map library from jsDelivr and map tiles from OpenFreeMap.
 

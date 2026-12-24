@@ -1,0 +1,44 @@
+# Radial with a Cloudflare Tunnel: a public HTTPS address, with no ports opened on your router.
+# Use this in place of docker-compose.yml. See "Hosting it publicly" in the README.
+#
+# Set RADIAL_CALLSIGN and TUNNEL_TOKEN: under "Environment variables" in Portainer,
+# or in a file named .env next to this one. The token is a password: keep it out of git.
+
+services:
+  radial:
+    image: ghcr.io/kd2yfy/radial:latest
+    container_name: radial
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-8073}:8073"
+    environment:
+      RADIAL_CALLSIGN: ${RADIAL_CALLSIGN:?Set RADIAL_CALLSIGN to your callsign}
+      RADIAL_FILTER: ${RADIAL_FILTER:-t/poimqstunw} # worldwide
+      RADIAL_HOURS: ${RADIAL_HOURS:-24}
+      RADIAL_SERVER: ${RADIAL_SERVER:-rotate.aprs2.net:14580}
+    volumes:
+      - radial-data:/data
+    logging:
+      driver: json-file
+      options:
+        max-size: 5m
+        max-file: "2"
+
+  # Connects out to Cloudflare, which sends visitors down the tunnel to http://radial:8073.
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: radial-tunnel
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?Set TUNNEL_TOKEN to the token Cloudflare shows when you create the tunnel}
+    depends_on:
+      - radial
+    logging:
+      driver: json-file
+      options:
+        max-size: 5m
+        max-file: "2"
+
+volumes:
+  radial-data:

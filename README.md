@@ -114,8 +114,9 @@ APRS packets carry callsigns, not names. Searching for a name finds only people 
 
 ![Santa over New Zealand, with holiday lights and snow](docs/santa.jpg)
 
-Switch on **Track Santa** in settings. He takes off from the North Pole at 09:00 UTC on 24 December, reaches
-each time zone around its midnight, and is home by 13:00 UTC on the 25th. The rest of the year there is a
+Switch on **Track Santa** in settings. He takes off from the North Pole at 11:00 UTC on 24 December,
+usually arrives an hour or two before midnight, and is home by 10:15 UTC on the 25th. That is about the pace of
+NORAD's Santa, but his route is Radial's own, so the two will not match exactly. The rest of the year there is a
 countdown. His route is worked out in your browser: it is never sent to APRS-IS or mixed with real stations.
 
 ## Settings

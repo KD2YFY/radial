@@ -1,41 +1,45 @@
 // Santa's flight. It is worked out from the clock alone, so everyone sees him in the
 // same place. He only exists in the browser: nothing here touches APRS data.
 //
-// He reaches each time zone at its midnight between 24 and 25 December.
+// He crosses the time zones from east to west, usually arriving an hour or two before midnight, at about
+// the pace of NORAD's Santa. The times are our own: nothing is fetched from NORAD.
 
 const HOUR = 3600e3;
 const GIFTS = 2.4e9;
+const TAKEOFF = 11; // hours after 00:00 UTC on the 24th
+const HOME = 34.25;
 const POLE = ['North Pole', -170, 84]; // 90 degrees is off the edge of a web map
 
-// Hours ahead of UTC in December, then the stops there: name, longitude, latitude
+// One time zone per line: when he gets there, in hours after 00:00 UTC on the 24th, then the
+// stops, which share the time until the next line: name, longitude, latitude
 const ZONES = [
-  [14, ['Kiritimati', -157.4, 1.9]],
-  [13, ['Nukuʻalofa', -175.2, -21.1], ['Apia', -171.8, -13.8], ['Auckland', 174.8, -36.9]],
-  [12, ['Suva', 178.4, -18.1], ['Majuro', 171.2, 7.1]],
-  [11, ['Nouméa', 166.4, -22.3], ['Sydney', 151.2, -33.9], ['Melbourne', 145, -37.8]],
-  [10, ['Brisbane', 153, -27.5], ['Port Moresby', 147.2, -9.4], ['Guam', 144.8, 13.5]],
-  [9, ['Tokyo', 139.7, 35.7], ['Seoul', 127, 37.6]],
-  [8, ['Beijing', 116.4, 39.9], ['Hong Kong', 114.2, 22.3], ['Manila', 121, 14.6], ['Perth', 115.9, -32], ['Singapore', 103.8, 1.4]],
-  [7, ['Jakarta', 106.8, -6.2], ['Hanoi', 105.8, 21], ['Bangkok', 100.5, 13.8]],
-  [6, ['Dhaka', 90.4, 23.8], ['Bishkek', 74.6, 42.9]],
-  [5.5, ['Delhi', 77.2, 28.6], ['Colombo', 79.9, 6.9], ['Mumbai', 72.9, 19.1]],
-  [5, ['Karachi', 67, 24.9], ['Tashkent', 69.2, 41.3]],
-  [4, ['Tbilisi', 44.8, 41.7], ['Dubai', 55.3, 25.2]],
-  [3, ['Nairobi', 36.8, -1.3], ['Baghdad', 44.4, 33.3], ['Istanbul', 29, 41], ['Moscow', 37.6, 55.8]],
-  [2, ['Helsinki', 24.9, 60.2], ['Kyiv', 30.5, 50.5], ['Athens', 23.7, 38], ['Cairo', 31.2, 30], ['Johannesburg', 28, -26.2]],
-  [1, ['Lagos', 3.4, 6.5], ['Rome', 12.5, 41.9], ['Berlin', 13.4, 52.5], ['Stockholm', 18.1, 59.3], ['Paris', 2.4, 48.9], ['Madrid', -3.7, 40.4]],
-  [0, ['Accra', -0.2, 5.6], ['Lisbon', -9.1, 38.7], ['London', -0.1, 51.5], ['Dublin', -6.3, 53.3], ['Reykjavík', -21.9, 64.1]],
-  [-1, ['Ponta Delgada', -25.7, 37.7], ['Praia', -23.5, 14.9]],
-  [-2, ['Nuuk', -51.7, 64.2]],
-  [-3, ['Rio de Janeiro', -43.2, -22.9], ['São Paulo', -46.6, -23.6], ['Buenos Aires', -58.4, -34.6], ['Santiago', -70.7, -33.4]],
-  [-4, ['Manaus', -60, -3.1], ['Caracas', -66.9, 10.5], ['San Juan', -66.1, 18.5], ['Halifax', -63.6, 44.6]],
-  [-5, ['New York', -74, 40.7], ['Toronto', -79.4, 43.7], ['Atlanta', -84.4, 33.7], ['Miami', -80.2, 25.8], ['Bogotá', -74.1, 4.7], ['Lima', -77, -12]],
-  [-6, ['Mexico City', -99.1, 19.4], ['Dallas', -96.8, 32.8], ['Chicago', -87.6, 41.9], ['Winnipeg', -97.1, 49.9]],
-  [-7, ['Calgary', -114.1, 51], ['Denver', -105, 39.7], ['Phoenix', -112.1, 33.4]],
-  [-8, ['Los Angeles', -118.2, 34.1], ['San Francisco', -122.4, 37.8], ['Seattle', -122.3, 47.6], ['Vancouver', -123.1, 49.3]],
-  [-9, ['Anchorage', -149.9, 61.2]],
-  [-10, ['Honolulu', -157.9, 21.3]],
-  [-11, ['Pago Pago', -170.7, -14.3]],
+  [11.3, ['Kiritimati', -157.4, 1.9]],
+  [11.6, ['Nukuʻalofa', -175.2, -21.1], ['Apia', -171.8, -13.8], ['Auckland', 174.8, -36.9]],
+  [12.15, ['Suva', 178.4, -18.1], ['Majuro', 171.2, 7.1]],
+  [12.6, ['Nouméa', 166.4, -22.3], ['Sydney', 151.2, -33.9], ['Melbourne', 145, -37.8]],
+  [13.25, ['Brisbane', 153, -27.5], ['Port Moresby', 147.2, -9.4], ['Guam', 144.8, 13.5]],
+  [14.1, ['Tokyo', 139.7, 35.7], ['Seoul', 127, 37.6]],
+  [14.6, ['Beijing', 116.4, 39.9], ['Hong Kong', 114.2, 22.3], ['Manila', 121, 14.6], ['Perth', 115.9, -32], ['Singapore', 103.8, 1.4]],
+  [15.7, ['Jakarta', 106.8, -6.2], ['Hanoi', 105.8, 21], ['Bangkok', 100.5, 13.8]],
+  [16.4, ['Dhaka', 90.4, 23.8], ['Bishkek', 74.6, 42.9]],
+  [16.8, ['Delhi', 77.2, 28.6], ['Colombo', 79.9, 6.9], ['Mumbai', 72.9, 19.1]],
+  [17.25, ['Karachi', 67, 24.9], ['Tashkent', 69.2, 41.3]],
+  [17.75, ['Tbilisi', 44.8, 41.7], ['Dubai', 55.3, 25.2]],
+  [18.5, ['Nairobi', 36.8, -1.3], ['Baghdad', 44.4, 33.3], ['Istanbul', 29, 41], ['Moscow', 37.6, 55.8]],
+  [19.6, ['Helsinki', 24.9, 60.2], ['Kyiv', 30.5, 50.5], ['Athens', 23.7, 38], ['Cairo', 31.2, 30], ['Johannesburg', 28, -26.2]],
+  [21.1, ['Lagos', 3.4, 6.5], ['Rome', 12.5, 41.9], ['Berlin', 13.4, 52.5], ['Stockholm', 18.1, 59.3], ['Paris', 2.4, 48.9], ['Madrid', -3.7, 40.4]],
+  [23.1, ['Accra', -0.2, 5.6], ['Lisbon', -9.1, 38.7], ['London', -0.1, 51.5], ['Dublin', -6.3, 53.3], ['Reykjavík', -21.9, 64.1]],
+  [24.05, ['Ponta Delgada', -25.7, 37.7], ['Praia', -23.5, 14.9]],
+  [24.7, ['Nuuk', -51.7, 64.2]],
+  [25.4, ['Rio de Janeiro', -43.2, -22.9], ['São Paulo', -46.6, -23.6], ['Buenos Aires', -58.4, -34.6], ['Santiago', -70.7, -33.4]],
+  [26.6, ['Manaus', -60, -3.1], ['Caracas', -66.9, 10.5], ['San Juan', -66.1, 18.5], ['Halifax', -63.6, 44.6]],
+  [28, ['New York', -74, 40.7], ['Toronto', -79.4, 43.7], ['Atlanta', -84.4, 33.7], ['Miami', -80.2, 25.8], ['Bogotá', -74.1, 4.7], ['Lima', -77, -12]],
+  [29.4, ['Mexico City', -99.1, 19.4], ['Dallas', -96.8, 32.8], ['Chicago', -87.6, 41.9], ['Winnipeg', -97.1, 49.9]],
+  [30.6, ['Calgary', -114.1, 51], ['Denver', -105, 39.7], ['Phoenix', -112.1, 33.4]],
+  [31.4, ['Los Angeles', -118.2, 34.1], ['San Francisco', -122.4, 37.8], ['Seattle', -122.3, 47.6], ['Vancouver', -123.1, 49.3]],
+  [32.4, ['Anchorage', -149.9, 61.2]],
+  [33, ['Honolulu', -157.9, 21.3]],
+  [33.5, ['Pago Pago', -170.7, -14.3]],
 ];
 
 // Each stop as { name, at: hours after 00:00 UTC on the 24th, p: [lon, lat] }.
@@ -45,12 +49,12 @@ function stop([name, lon, lat], at) {
   const before = STOPS.length ? STOPS[STOPS.length - 1].p[0] : 190;
   STOPS.push({ name, at, p: [lon + 360 * Math.round((before - lon) / 360), lat] });
 }
-stop(POLE, 9);
-ZONES.forEach(([ahead, ...places], i) => {
-  const hours = ahead - (ZONES[i + 1]?.[0] ?? ahead - 1);
-  places.forEach((place, j) => stop(place, 24 - ahead + (hours * j) / places.length));
+stop(POLE, TAKEOFF);
+ZONES.forEach(([at, ...places], i) => {
+  const hours = (ZONES[i + 1]?.[0] ?? HOME) - at;
+  places.forEach((place, j) => stop(place, at + (hours * j) / places.length));
 });
-stop(POLE, 37);
+stop(POLE, HOME);
 
 const LAST = STOPS.length - 1;
 
